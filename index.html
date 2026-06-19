@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <title>Bubble Drop</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<div id="ui">
+  <div id="score">Score: 0</div>
+  <div id="previewWrap">
+    <div id="nextLabel">NEXT</div>
+    <canvas id="preview" width="80" height="80"></canvas>
+  </div>
+</div>
+
+<div id="aimLine"></div>
+<canvas id="game"></canvas>
+
+<!-- Game Over overlay (hidden until game ends) -->
+<div id="gameOverScreen">
+  <div id="gameOverBox">
+    <h2>Game Over</h2>
+    <p id="finalScore">Score: 0</p>
+    <button id="restartBtn">Play Again</button>
+  </div>
+</div>
+
+<!-- ONLY THIS SCRIPT -->
+<script src="/script.js"></script>
+</body>
+</html>
