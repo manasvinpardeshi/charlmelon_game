@@ -1,14 +1,15 @@
 // ─────────────────────────────────────────────────────────────
 //  BUBBLE DROP — script.js
 // ─────────────────────────────────────────────────────────────
-console.log("Charlmelon loaded");
+
 // ── Game constants (fixed logical size — scaled to screen) ───
 const GAME_W      = 420;
 const GAME_H      = 700;
 const UI_H        = 80;        // height of the top bar
-const GAME_OVER_Y = 120;       // danger line Y (logical px)
+const GAME_OVER_Y = 80;       // danger line Y (logical px)
 const GRAVITY     = 0.35;
 const BOUNCE      = 0.4;
+const BASE_GAP = 60; // space below game area floor
 
 const levels      = ["A","B","C","D","E","F","G","H","I","J"];
 const spawnLevels = levels.slice(0, 5);
@@ -50,6 +51,7 @@ const gameOverScreen= document.getElementById("gameOverScreen");
 const finalScoreEl  = document.getElementById("finalScore");
 const restartBtn    = document.getElementById("restartBtn");
 const scoreEl       = document.getElementById("score");
+const popSound = new Audio("public/audio/pop.mp3");
 
 // ── Scaling state ─────────────────────────────────────────────
 let scale   = 1;   // logical → physical pixel ratio
@@ -121,8 +123,8 @@ class Bubble {
     this.y  += this.vy;
 
     // Floor
-    if (this.y + this.r > GAME_H) {
-      this.y  = GAME_H - this.r;
+    if (this.y + this.r > GAME_H- BASE_GAP) {
+      this.y  = GAME_H - BASE_GAP - this.r;
       this.vy *= -BOUNCE;
       this.vx *= 0.98;
     }
@@ -147,7 +149,30 @@ class Bubble {
     // Fill: image if loaded, else flat colour
     const img = bubbleImgs[this.level];
     if (img && img.complete && img.naturalWidth > 0) {
-      ctx.drawImage(img, sx - sr, sy - sr, sr * 2, sr * 2);
+      //ctx.drawImage(img, sx - sr, sy - sr, sr * 2, sr * 2);
+      const size = sr * 2;
+
+// compute crop (center-crop like object-fit: cover)
+const imgRatio = img.width / img.height;
+const boxRatio = 1;
+
+let sw, sh, sxImg, syImg;
+
+if (imgRatio > boxRatio) {
+  // image is wider
+  sh = img.height;
+  sw = img.height;
+  sxImg = (img.width - sw) / 2;
+  syImg = 0;
+} else {
+  // image is taller
+  sw = img.width;
+  sh = img.width;
+  sxImg = 0;
+  syImg = (img.height - sh) / 2;
+}
+
+ctx.drawImage(img, sxImg, syImg, sw, sh, sx - sr, sy - sr, size, size);
     } else {
       ctx.fillStyle = colors[this.level];
       ctx.fill();
@@ -180,7 +205,6 @@ class Bubble {
 }
 
 
-
 // ── Preview ───────────────────────────────────────────────────
 function drawPreview(level) {
   const r  = 20 + levels.indexOf(level) * 10;  // logical radius
@@ -200,7 +224,26 @@ function drawPreview(level) {
 
   const img = bubbleImgs[level];
   if (img && img.complete && img.naturalWidth > 0) {
-    pctx.drawImage(img, cx - pr, cy - pr, pr * 2, pr * 2);
+    //pctx.drawImage(img, cx - pr, cy - pr, pr * 2, pr * 2);
+    const size = pr * 2;
+
+const imgRatio = img.width / img.height;
+
+let sw, sh, sxImg, syImg;
+
+if (imgRatio > 1) {
+  sh = img.height;
+  sw = img.height;
+  sxImg = (img.width - sw) / 2;
+  syImg = 0;
+} else {
+  sw = img.width;
+  sh = img.width;
+  sxImg = 0;
+  syImg = (img.height - sh) / 2;
+}
+
+pctx.drawImage(img, sxImg, syImg, sw, sh, cx - pr, cy - pr, size, size);
   } else {
     pctx.fillStyle = colors[level];
     pctx.fill();
@@ -274,6 +317,11 @@ function mergeBubbles(a, b) {
   if (a.level !== b.level) return;
   const idx = levels.indexOf(a.level);
   if (idx === levels.length - 1) return;
+
+  // 🔊 play pop sound on merge
+  const sound = popSound.cloneNode(); 
+  sound.volume = 0.6;
+  sound.play();
 
   const newLevel = levels[idx + 1];
   const newX = (a.x + b.x) / 2;
@@ -366,6 +414,23 @@ function drawBackground() {
   ctx.strokeStyle = "rgba(100,160,200,0.45)";
   ctx.lineWidth   = 2;
   ctx.strokeRect(px, py, pw, ph);
+
+  // addition
+  ctx.fillStyle = "rgba(120,160,180,0.25)";
+ctx.fillRect(
+  offsetX,
+  offsetY + (GAME_H - BASE_GAP) * scale,
+  GAME_W * scale,
+  BASE_GAP * scale
+);
+
+// top edge of platform
+ctx.strokeStyle = "rgba(80,120,150,0.5)";
+ctx.lineWidth = 2;
+ctx.beginPath();
+ctx.moveTo(offsetX, offsetY + (GAME_H - BASE_GAP) * scale);
+ctx.lineTo(offsetX + GAME_W * scale, offsetY + (GAME_H - BASE_GAP) * scale);
+ctx.stroke();
 }
 
 // ── Danger line ───────────────────────────────────────────────
@@ -444,13 +509,6 @@ canvas.addEventListener("touchmove", (e) => {
 
 canvas.addEventListener("touchend", hideAimLine);
 
-const popSound = new Audio("pop.mp3");
-
-function playPopSound() {
-  popSound.currentTime = 0;
-  popSound.play();
-}
-
 // ── Main loop ─────────────────────────────────────────────────
 function loop() {
   if (gameOver) return;
@@ -474,7 +532,6 @@ function loop() {
       mergeEffects.splice(i, 1);
     }
   }
-  playPopSound();
 
   // Purge merged bubbles
   bubbles = bubbles.filter(b => !toRemove.has(b));
