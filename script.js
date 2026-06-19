@@ -10,7 +10,8 @@ const GAME_OVER_Y = 80;       // danger line Y (logical px)
 const GRAVITY     = 0.35;
 const BOUNCE      = 0.4;
 const BASE_GAP = 60; // space below game area floor
-
+const SCREEN_PADDING_X = 25;   // space from left/right screen edges
+const SCALE_SHRINK     = 0.90; // makes whole game slightly smaller
 const levels      = ["A","B","C","D","E","F","G","H","I","J"];
 const spawnLevels = levels.slice(0, 5);
 
@@ -58,7 +59,7 @@ let scale   = 1;   // logical → physical pixel ratio
 let offsetX = 0;   // left edge of game area on canvas (physical)
 let offsetY = 0;   // top  edge of game area on canvas (physical)
 
-function computeLayout() {
+/**function computeLayout() {
   const vw = window.innerWidth;
   const vh = window.innerHeight;
 
@@ -73,6 +74,27 @@ function computeLayout() {
   scale = Math.min(availW / GAME_W, availH / GAME_H);
 
   offsetX = Math.round((vw  - GAME_W * scale) / 2);
+  offsetY = Math.round(UI_H + (availH - GAME_H * scale) / 2);
+}**/
+
+function computeLayout() {
+  const vw = window.innerWidth;
+  const vh = window.innerHeight;
+
+  canvas.width  = vw;
+  canvas.height = vh;
+
+  const availW = vw - SCREEN_PADDING_X * 2; // 👈 left/right padding applied
+  const availH = vh - UI_H;
+
+  // base scale
+  const baseScale = Math.min(availW / GAME_W, availH / GAME_H);
+
+  // shrink everything a bit
+  scale = baseScale * SCALE_SHRINK;
+
+  // center with padding
+  offsetX = Math.round((vw - GAME_W * scale) / 2);
   offsetY = Math.round(UI_H + (availH - GAME_H * scale) / 2);
 }
 
